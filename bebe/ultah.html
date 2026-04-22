@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Surprise buat Kesayangan...</title>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; overflow-x: hidden; background-color: #1a1a2e; transition: background 0.5s ease; color: #fff; }
+        
+        /* --- BACKGROUND HEARTS --- */
+        .hearts-bg { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; overflow: hidden; }
+        .heart { position: absolute; bottom: -100px; color: rgba(255, 105, 180, 0.3); font-size: 24px; animation: floatUp linear infinite; }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg) scale(0.8); opacity: 1; }
+            100% { transform: translateY(-120vh) rotate(360deg) scale(1.2); opacity: 0; }
+        }
+
+        /* --- STAGE 1: TEKA-TEKI BERLEVEL --- */
+        #puzzle-section { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; z-index: 10; position: relative; }
+        .puzzle-level { display: none; width: 100%; max-width: 600px; animation: popIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55); background: rgba(255, 255, 255, 0.05); padding: 40px 20px; border-radius: 20px; border: 1px solid rgba(255, 77, 109, 0.3); backdrop-filter: blur(10px); }
+        .puzzle-level.active { display: flex; flex-direction: column; align-items: center; }
+        
+        h1.puzzle-title { font-size: clamp(1.8rem, 5vw, 2.5rem); margin-bottom: 15px; color: #ff4d6d; text-shadow: 0 0 10px rgba(255, 77, 109, 0.5); }
+        p.puzzle-desc { font-size: clamp(1rem, 3vw, 1.1rem); margin-bottom: 25px; line-height: 1.6; color: #f8f9fa; }
+        
+        input[type="text"] { padding: 15px 25px; font-size: 1.1rem; border: 2px solid #ff4d6d; border-radius: 30px; outline: none; background: rgba(255,255,255,0.1); color: #fff; text-align: center; width: 100%; max-width: 350px; margin-bottom: 15px; transition: 0.3s; }
+        input[type="text"]:focus { background: rgba(255,255,255,0.2); box-shadow: 0 0 15px rgba(255, 77, 109, 0.4); }
+        
+        button.action-btn { padding: 12px 35px; font-size: 1.1rem; background-color: #ff4d6d; color: white; border: none; border-radius: 30px; cursor: pointer; transition: 0.3s; font-family: 'Poppins', sans-serif; font-weight: 600; width: 100%; max-width: 350px; box-shadow: 0 5px 15px rgba(255, 77, 109, 0.4); }
+        button.action-btn:hover { transform: translateY(-3px); background-color: #ff2a55; box-shadow: 0 8px 20px rgba(255, 77, 109, 0.6); }
+        
+        .options-container { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 400px; }
+        button.option-btn { padding: 12px 20px; font-size: 1rem; background-color: transparent; color: #fff; border: 2px solid #ff4d6d; border-radius: 15px; cursor: pointer; transition: 0.3s; text-align: left; }
+        button.option-btn:hover { background-color: rgba(255, 77, 109, 0.2); transform: translateX(5px); }
+        
+        /* KEYPAD SANDI */
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 250px; margin: 0 auto 15px auto; width: 100%; }
+        .key-btn { padding: 15px; font-size: 1.5rem; background: rgba(255,255,255,0.1); border: 2px solid #ff4d6d; color: #fff; border-radius: 15px; cursor: pointer; transition: 0.3s; font-family: 'Poppins', sans-serif; font-weight: bold; }
+        .key-btn:hover { background: rgba(255, 77, 109, 0.3); }
+        .key-btn.pressed { background: #ff4d6d; transform: scale(0.9); box-shadow: inset 0 0 10px rgba(0,0,0,0.3); border-color: #ff2a55; }
+
+        /* TOMBOL KABUR */
+        .btn-group { display: flex; gap: 15px; justify-content: center; width: 100%; margin-top: 10px; position: relative; height: 50px;}
+        #btn-yes { background-color: #06d6a0; border-color: #06d6a0; z-index: 2; width: auto; padding: 12px 25px; box-shadow: 0 5px 15px rgba(6, 214, 160, 0.4);}
+        #btn-yes:hover { background-color: #05b88a; }
+        #btn-no { background-color: #ef476f; border-color: #ef476f; z-index: 99; width: auto; padding: 12px 25px; box-shadow: 0 5px 15px rgba(239, 71, 111, 0.4); transition: top 0.2s, left 0.2s; }
+        
+        /* SLIDER CINTA */
+        .slider-container { width: 100%; max-width: 350px; margin: 20px auto; }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 30px; width: 30px; border-radius: 50%; background: #fff; cursor: pointer; margin-top: -10px; box-shadow: 0 0 15px rgba(255, 77, 109, 0.8); border: 3px solid #ff4d6d; transition: transform 0.1s; }
+        input[type=range]::-webkit-slider-thumb:active { transform: scale(1.2); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 10px; cursor: pointer; background: rgba(255, 255, 255, 0.2); border-radius: 10px; border: 1px solid rgba(255, 77, 109, 0.3); }
+        #slider-value { font-size: 2rem; font-weight: bold; color: #ff4d6d; margin-top: 15px; text-shadow: 0 0 10px rgba(255, 77, 109, 0.4); }
+        #btn-next-6 { display: none; margin-top: 20px; animation: fadeIn 0.5s; }
+
+        /* SINKRONISASI BATIN */
+        .heart-hold { font-size: 5rem; cursor: pointer; display: inline-block; filter: drop-shadow(0 0 15px rgba(255, 77, 109, 0.4)); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        .heart-hold.pulsing { animation: heartbeat 0.8s infinite alternate; filter: drop-shadow(0 0 30px rgba(255, 77, 109, 0.9)); transform: scale(1.1); }
+        @keyframes heartbeat { from { transform: scale(1.1); } to { transform: scale(1.3); } }
+        #hold-instruction { margin-top: 20px; font-size: 1.1rem; color: #ffb3c6; min-height: 30px; }
+
+        .error-msg { color: #ffb3c6; margin-top: 15px; font-size: 0.95rem; height: 20px; opacity: 0; transition: opacity 0.3s; }
+
+        /* --- KOTAK KADO --- */
+        #gift-section { display: none; min-height: 100vh; flex-direction: column; justify-content: center; align-items: center; text-align: center; z-index: 10; position: relative; animation: fadeIn 1s; padding: 20px; }
+        #gift-section h2 { font-size: clamp(1.8rem, 4vw, 2.5rem); color: #ff4d6d; margin-bottom: 10px; }
+        #gift-section p { font-size: clamp(1rem, 3vw, 1.2rem); margin-bottom: 40px; color: #ffb3c6; }
+        .gift-box { font-size: clamp(6rem, 20vw, 10rem); cursor: pointer; animation: bounce 2s infinite; transition: 0.3s; -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3)); }
+        .gift-box:hover, .gift-box:active { transform: scale(1.15) rotate(8deg); animation: none; }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-30px);} 60% {transform: translateY(-15px);} }
+
+        /* --- TRANSISI DRAMATIS --- */
+        #glitch-screen { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: black; z-index: 999; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: #ff4d6d; font-family: monospace; padding: 20px; letter-spacing: 2px; }
+        #glitch-text { font-size: clamp(1rem, 4vw, 1.5rem); text-shadow: 0 0 10px rgba(255, 77, 109, 0.8); }
+
+        /* --- KEJUTAN UTAMA --- */
+        #surprise-section { display: none; color: #333; min-height: 100vh; padding: 40px 15px 100px 15px; text-align: center; z-index: 10; position: relative; animation: popIn 1s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+        
+        .title-text { font-family: 'Caveat', cursive; font-size: clamp(3rem, 10vw, 5rem); color: #d90429; margin-bottom: 5px; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); line-height: 1.1; }
+        .subtitle-text { font-size: clamp(1.2rem, 5vw, 2rem); color: #ef233c; margin-bottom: 30px; font-weight: 600; }
+        
+        .message-card { background: rgba(255, 255, 255, 0.95); padding: 30px 20px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto 40px auto; border: 2px dashed #ffb3c6; text-align: left;}
+        .message-card p { font-size: clamp(0.95rem, 3vw, 1.2rem); line-height: 1.8; color: #444; min-height: 150px; }
+        .cursor { display: inline-block; width: 3px; height: 1.2em; background-color: #d90429; vertical-align: middle; animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* --- GALERI POLAROID --- */
+        .gallery-title { font-family: 'Caveat', cursive; color: #d90429; font-size: clamp(2.5rem, 8vw, 3.5rem); margin-bottom: 20px; }
+        .gallery { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; padding: 10px; max-width: 1200px; margin: 0 auto; }
+        .polaroid { background: white; padding: 10px 10px 40px 10px; box-shadow: 0 10px 20px rgba(0,0,0,0.15); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); width: 100%; max-width: 250px; border-radius: 5px; position: relative; cursor: pointer; }
+        @media (min-width: 600px) { .polaroid { width: calc(50% - 20px); } }
+        @media (min-width: 900px) { .polaroid { width: 220px; } }
+        .polaroid img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 3px; }
+        .caption { font-family: 'Caveat', cursive; font-size: clamp(1.2rem, 4vw, 1.5rem); position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; color: #555; }
+        
+        @media (min-width: 768px) {
+            .polaroid:nth-child(6n + 1) { transform: rotate(-5deg); }
+            .polaroid:nth-child(6n + 2) { transform: rotate(8deg); }
+            .polaroid:nth-child(6n + 3) { transform: rotate(-6deg); }
+            .polaroid:nth-child(6n + 4) { transform: rotate(5deg); }
+            .polaroid:nth-child(6n + 5) { transform: rotate(-4deg); }
+            .polaroid:nth-child(6n + 6) { transform: rotate(7deg); }
+        }
+        .polaroid:hover, .polaroid:active { transform: scale(1.1) translateY(-5px) rotate(0deg); z-index: 100; box-shadow: 0 20px 30px rgba(0,0,0,0.2); }
+
+        /* --- FITUR BARU: JANJI SELAMANYA --- */
+        .final-promise-container { margin-top: 60px; padding-bottom: 30px; text-align: center; }
+        .promise-btn {
+            background: linear-gradient(45deg, #ff4d6d, #d90429);
+            color: white; padding: 18px 40px; font-size: 1.3rem; border: none;
+            border-radius: 50px; cursor: pointer; box-shadow: 0 10px 25px rgba(255, 77, 109, 0.5);
+            animation: pulse-btn 2s infinite; font-family: 'Poppins', sans-serif; font-weight: bold;
+            transition: 0.3s;
+        }
+        .promise-btn:hover { transform: scale(1.05); background: linear-gradient(45deg, #d90429, #ff4d6d); }
+        @keyframes pulse-btn {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(255, 77, 109, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 77, 109, 0); }
+        }
+
+        /* MODAL JANJI */
+        .modal { display: none; position: fixed; z-index: 10000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); backdrop-filter: blur(8px); justify-content: center; align-items: center; padding: 20px; }
+        .modal-content { background: white; padding: 40px 25px; border-radius: 25px; text-align: center; max-width: 450px; width: 100%; animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55); border: 4px solid #ff4d6d; position: relative; overflow: hidden; }
+        .modal-content h1 { color: #d90429; margin-bottom: 15px; font-family: 'Caveat', cursive; font-size: 3rem; line-height: 1; }
+        .modal-content p { color: #444; font-size: 1.1rem; line-height: 1.6; margin-bottom: 25px; font-weight: 500; }
+        .close-btn { background-color: #06d6a0; color: white; border: none; padding: 12px 30px; font-size: 1.1rem; border-radius: 30px; cursor: pointer; font-weight: bold; font-family: 'Poppins', sans-serif; box-shadow: 0 5px 15px rgba(6, 214, 160, 0.4); transition: 0.3s; width: 100%; }
+        .close-btn:hover { background-color: #05b88a; transform: translateY(-3px); }
+
+        /* --- FLOATING MUSIC PLAYER --- */
+        #music-player { position: fixed; bottom: 20px; right: 20px; z-index: 1000; background: white; padding: 10px 15px; border-radius: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); display: none; align-items: center; gap: 10px; cursor: pointer; transition: 0.3s; }
+        #music-player:hover { transform: scale(1.05); }
+        .vinyl { width: 30px; height: 30px; background: #333; border-radius: 50%; border: 3px solid #111; position: relative; display: flex; justify-content: center; align-items: center; animation: spin 3s linear infinite; }
+        .vinyl::after { content: ''; width: 8px; height: 8px; background: #ff4d6d; border-radius: 50%; }
+        .paused .vinyl { animation-play-state: paused; }
+        .music-text { font-size: 0.9rem; font-weight: 600; color: #333; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <audio id="bgm" src="Gellen Martadinata - Selamat Ulang Tahun ( Unofficial Music Video & Lyric ).mp3" loop autoplay></audio>
+
+    <div class="hearts-bg" id="hearts-bg"></div>
+
+    <div id="puzzle-section">
+        
+        <div id="level-1" class="puzzle-level active">
+            <h1 class="puzzle-title">Keamanan Super Ketat 🛑</h1>
+            <p class="puzzle-desc">Sistem mendeteksi ada gadis cantik yang berulang tahun. Siapakah dia?</p>
+            <input type="text" id="answer-1" placeholder="Ketik nama kamu sayang..." autocomplete="off">
+            <button class="action-btn" onclick="checkLevel1()">Verifikasi</button>
+            <div id="error-1" class="error-msg">Akses Ditolak! Masukin nama kamu yang bener dong.</div>
+        </div>
+
+        <div id="level-2" class="puzzle-level">
+            <h1 class="puzzle-title">Tes Ingatan 🧠</h1>
+            <p class="puzzle-desc">Coba tebak, apa sih yang paling aku suka dari kamu?</p>
+            <div class="options-container">
+                <button class="option-btn" onclick="wrongAnswer(2)">A. Senyum dan ketawanya yang nular</button>
+                <button class="option-btn" onclick="wrongAnswer(2)">B. Sifat manjanya kalau lagi butuh perhatian</button>
+                <button class="option-btn" onclick="wrongAnswer(2)">C. Cantiknya yang gak ngebosenin</button>
+                <button class="option-btn" onclick="checkLevel2()">D. Ah semuanya bener, aku suka semua yang ada di kamu!</button>
+            </div>
+            <div id="error-2" class="error-msg">Tetooott! Kurang tepat sayang, coba lagi!</div>
+        </div>
+
+        <div id="level-3" class="puzzle-level">
+            <h1 class="puzzle-title">Sandi Brankas Hati 🔐</h1>
+            <p class="puzzle-desc">Tekan hurufnya berurutan ya! <br><b>Clue:</b> Siapa sih cowok yang sekarang lagi kangen banget pengen peluk kamu?</p>
+            <div class="keypad">
+                <button class="key-btn" onclick="pressKey('K', this)">K</button>
+                <button class="key-btn" onclick="pressKey('N', this)">N</button>
+                <button class="key-btn" onclick="pressKey('A', this)">A</button>
+                <button class="key-btn" onclick="pressKey('U', this)">U</button>
+                <button class="key-btn" onclick="pressKey('M', this)">M</button>
+                <button class="key-btn" onclick="pressKey('I', this)">I</button>
+            </div>
+            <div id="error-3" class="error-msg">Tetot! Masa nggak tau? Bayangin mukaku coba! 😜</div>
+        </div>
+
+        <div id="level-4" class="puzzle-level">
+            <h1 class="puzzle-title">Validasi Hati ❤️</h1>
+            <p class="puzzle-desc">Pintar! Lanjut ya, tolong ketik kalimat ini sama persis:<br><br><b>"aku sayang banget sama kamu"</b></p>
+            <input type="text" id="answer-4" placeholder="Ketik persis seperti di atas ya..." autocomplete="off">
+            <button class="action-btn" onclick="checkLevel4()">Verifikasi Cinta</button>
+            <div id="error-4" class="error-msg">Hayo, ngetiknya belum sama persis tuh! Typo ya?</div>
+        </div>
+
+        <div id="level-5" class="puzzle-level">
+            <h1 class="puzzle-title">Validasi Rindu 🥺</h1>
+            <p class="puzzle-desc">Jujur sama aku... Kamu kangen aku nggak hari ini?</p>
+            <div class="btn-group">
+                <button id="btn-yes" class="action-btn" onclick="checkLevel5()">Kangen Banget!</button>
+                <button id="btn-no" class="action-btn" onmouseover="moveButton()" ontouchstart="moveButton()">Enggak</button>
+            </div>
+        </div>
+
+        <div id="level-6" class="puzzle-level">
+            <h1 class="puzzle-title">Frekuensi Hati 🎚️</h1>
+            <p class="puzzle-desc">Coba buktikan ke aku... Seberapa besar sayang kamu ke aku sekarang?</p>
+            <div class="slider-container">
+                <input type="range" id="love-slider" min="0" max="100" value="0" oninput="updateSlider()">
+                <div id="slider-value">0%</div>
+            </div>
+            <p id="slider-msg" style="color: #ffb3c6; min-height: 25px;">Geser panahnya ya...</p>
+            <button id="btn-next-6" class="action-btn" onclick="checkLevel6()">Lanjut dong!</button>
+        </div>
+
+        <div id="level-7" class="puzzle-level">
+            <h1 class="puzzle-title">Sinkronisasi Batin ✨</h1>
+            <p class="puzzle-desc">Satu langkah terakhir. Sentuh dan tahan hati di bawah ini selama 3 detik sambil ngebayangin muka aku.</p>
+            
+            <div class="heart-hold" id="heart-hold" 
+                 onmousedown="startHold(event)" onmouseup="endHold(event)" onmouseleave="endHold(event)"
+                 ontouchstart="startHold(event)" ontouchend="endHold(event)">
+                ❤️
+            </div>
+            
+            <p id="hold-instruction">Tahan layarnya sayang...</p>
+        </div>
+
+    </div>
+
+    <div id="gift-section">
+        <h2>Akses Diterima! 😍</h2>
+        <p>Hehehe makasih ya! Ada hadiah nih buat pacarku, coba di-tap kadonya...</p>
+        <div class="gift-box" onclick="startTransition()">🎁</div>
+    </div>
+
+    <div id="glitch-screen">
+        <div id="glitch-text">SINKRONISASI SELESAI...</div>
+    </div>
+
+    <div id="surprise-section">
+        <h1 class="title-text">Happy 20th Birthday!</h1>
+        <h2 class="subtitle-text">Aina El Harera ✨</h2>
+        
+        <div class="message-card">
+            <p><span id="typed-text"></span><span class="cursor"></span></p>
+        </div>
+
+        <h2 class="gallery-title">A Little Museum of Us 📸</h2>
+
+        <div class="gallery">
+            <div class="polaroid"><img src="1.jpeg" alt="Foto 1"><div class="caption">Cantikku ❤️</div></div>
+            <div class="polaroid"><img src="2.jpeg" alt="Foto 2"><div class="caption">Kesayanganku</div></div>
+            <div class="polaroid"><img src="3.jpeg" alt="Foto 3"><div class="caption">Momen indah kita</div></div>
+            <div class="polaroid"><img src="8.jpeg" alt="Foto 4"><div class="caption">Senyum manisnya</div></div>
+            <div class="polaroid"><img src="9.jpeg" alt="Foto 5"><div class="caption">Gemes banget</div></div>
+            <div class="polaroid"><img src="12.jpeg" alt="Foto 6"><div class="caption">My segalanya</div></div>
+            <div class="polaroid"><img src="7.jpeg" alt="Foto 7"><div class="caption">Selalu bareng ya</div></div>
+            <div class="polaroid"><img src="22.jpeg" alt="Foto 8"><div class="caption">I love you!</div></div>
+            
+            <div class="polaroid"><img src="13.jpeg" alt="Foto 9"><div class="caption">Milikku 💖</div></div>
+            <div class="polaroid"><img src="6.jpeg" alt="Foto 10"><div class="caption">Dunia Kita</div></div>
+            <div class="polaroid"><img src="14.jpeg" alt="Foto 11"><div class="caption">Si Tantikkk</div></div>
+            <div class="polaroid"><img src="15.jpeg" alt="Foto 12"><div class="caption">Sayang Terus</div></div>
+            <div class="polaroid"><img src="16.jpg" alt="Foto 13"><div class="caption">Selamanya ❤️</div></div>
+            <div class="polaroid"><img src="17.jpeg" alt="Foto 14"><div class="caption">Bahagiaku</div></div>
+            <div class="polaroid"><img src="18.jpg" alt="Foto 15"><div class="caption">Kecee banett</div></div>
+            <div class="polaroid"><img src="18.jpeg" alt="Foto 16"><div class="caption">Lucuuu banettttt</div></div>
+            <div class="polaroid"><img src="19.jpeg" alt="Foto 17"><div class="caption">Paling Cantik</div></div>
+            <div class="polaroid"><img src="20.jpeg" alt="Foto 18"><div class="caption">Luv luv</div></div>
+            <div class="polaroid"><img src="21.jpeg" alt="Foto 19"><div class="caption">Baaaaa</div></div>
+            <div class="polaroid"><img src="22.jpg" alt="Foto 20"><div class="caption">Cinta Terakhir ehehehe</div></div>
+        </div>
+
+        <div class="final-promise-container">
+            <h2 class="subtitle-text" style="margin-bottom: 20px;">Eits, Satu Hal Lagi... 🥺</h2>
+            <button class="promise-btn" onclick="sealThePromise()">Pencet Kalo Kamu Janji 💍</button>
+        </div>
+    </div>
+
+    <div id="promise-modal" class="modal">
+        <div class="modal-content">
+            <h1>Janji Terkunci! 🔒❤️</h1>
+            <p>Pokoknya kamu harus sama aku terus yah sampai selama-lamanyaa! Nggak boleh kemana-mana, titik! I love you so much rera mybebe😭! 🥰✨</p>
+            <button class="close-btn" onclick="closeModal()">Pasti dong sayang! ❤️</button>
+        </div>
+    </div>
+
+    <div id="music-player" onclick="toggleMusic()">
+        <div class="vinyl" id="vinyl-icon"></div>
+        <span class="music-text" id="music-text">Playing...</span>
+    </div>
+
+    <script>
+        // --- AUTO-PLAY MUSIC FIX ---
+        let musicStarted = false;
+        function autoStartMusic() {
+            if (!musicStarted) {
+                const bgm = document.getElementById('bgm');
+                bgm.volume = 0.5;
+                bgm.play().then(() => {
+                    musicStarted = true;
+                    document.getElementById('music-player').style.display = 'flex';
+                }).catch(e => console.log("Menunggu interaksi user..."));
+            }
+        }
+        document.body.addEventListener('click', autoStartMusic, { once: true });
+        document.body.addEventListener('touchstart', autoStartMusic, { once: true });
+        document.body.addEventListener('keydown', autoStartMusic, { once: true });
+
+        // --- HUJAN LOVE BACKGROUND ---
+        function createHearts() {
+            const container = document.getElementById('hearts-bg');
+            const heartCount = window.innerWidth < 768 ? 15 : 30; 
+            for(let i=0; i<heartCount; i++) {
+                let heart = document.createElement('div');
+                heart.innerHTML = '❤️';
+                heart.classList.add('heart');
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                heart.style.animationDelay = (Math.random() * 5) + 's';
+                heart.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                container.appendChild(heart);
+            }
+        }
+        createHearts();
+
+        // --- ERROR HANDLING ---
+        function showError(levelId) {
+            const errorMsg = document.getElementById('error-' + levelId);
+            errorMsg.style.opacity = '1';
+            setTimeout(() => { errorMsg.style.opacity = '0'; }, 3000);
+        }
+        function wrongAnswer(levelId) { showError(levelId); }
+
+        // --- LOGIKA SETIAP BAGIAN ---
+        function checkLevel1() {
+            const answer = document.getElementById('answer-1').value.toLowerCase().trim();
+            if (answer.includes('aina') || answer.includes('harera') || answer.includes('aku')) {
+                document.getElementById('level-1').classList.remove('active');
+                document.getElementById('level-2').classList.add('active');
+            } else { showError(1); }
+        }
+
+        function checkLevel2() {
+            document.getElementById('level-2').classList.remove('active');
+            document.getElementById('level-3').classList.add('active');
+        }
+
+        let currentInput = "";
+        const expectedWord = "AKU"; 
+        function pressKey(letter, btnElement) {
+            currentInput += letter;
+            btnElement.classList.add('pressed');
+            if (expectedWord.startsWith(currentInput)) {
+                if (currentInput === expectedWord) {
+                    setTimeout(() => {
+                        document.getElementById('level-3').classList.remove('active');
+                        document.getElementById('level-4').classList.add('active');
+                        currentInput = ""; 
+                    }, 500);
+                }
+            } else {
+                showError(3);
+                currentInput = "";
+                setTimeout(() => {
+                    document.querySelectorAll('.key-btn').forEach(btn => btn.classList.remove('pressed'));
+                }, 400);
+            }
+        }
+
+        function checkLevel4() {
+            const answer = document.getElementById('answer-4').value.toLowerCase().trim();
+            if (answer === 'aku sayang banget sama kamu') {
+                document.getElementById('level-4').classList.remove('active');
+                document.getElementById('level-5').classList.add('active');
+            } else { showError(4); }
+        }
+
+        function moveButton() {
+            const btn = document.getElementById('btn-no');
+            const maxX = window.innerWidth - btn.clientWidth - 20;
+            const maxY = window.innerHeight - btn.clientHeight - 20;
+            btn.style.position = 'fixed';
+            btn.style.left = Math.floor(Math.random() * maxX) + 'px';
+            btn.style.top = Math.floor(Math.random() * maxY) + 'px';
+        }
+
+        function checkLevel5() {
+            document.getElementById('level-5').classList.remove('active');
+            document.getElementById('level-6').classList.add('active');
+            document.getElementById('btn-no').style.display = 'none';
+        }
+
+        function updateSlider() {
+            const slider = document.getElementById('love-slider');
+            const valText = document.getElementById('slider-value');
+            const msg = document.getElementById('slider-msg');
+            const btnNext = document.getElementById('btn-next-6');
+            let val = slider.value;
+            
+            valText.innerText = val + '%';
+            
+            if (val < 20) { msg.innerText = "Masa cuma segini doang? 🤨"; btnNext.style.display = "none"; }
+            else if (val < 50) { msg.innerText = "Tambahin lagi dong sayangnya! 🥺"; btnNext.style.display = "none"; }
+            else if (val < 80) { msg.innerText = "Dikit lagiii... 💖"; btnNext.style.display = "none"; }
+            else if (val < 100) { msg.innerText = "Eitss, harus mentok dong! 🥰"; btnNext.style.display = "none"; }
+            else { 
+                msg.innerText = "Nah ini baru pas! I love you too! ❤️"; 
+                btnNext.style.display = "block"; 
+            }
+        }
+
+        function checkLevel6() {
+            document.getElementById('level-6').classList.remove('active');
+            document.getElementById('level-7').classList.add('active');
+        }
+
+        let holdTimer;
+        let isHolding = false;
+        
+        function startHold(e) {
+            e.preventDefault(); 
+            if(isHolding) return;
+            isHolding = true;
+            
+            const heart = document.getElementById('heart-hold');
+            const text = document.getElementById('hold-instruction');
+            
+            heart.classList.add('pulsing');
+            text.innerText = "Tahan terus... rasakan detaknya...";
+            text.style.color = "#fff";
+            
+            holdTimer = setTimeout(() => {
+                heart.classList.remove('pulsing');
+                document.getElementById('puzzle-section').style.display = 'none';
+                document.getElementById('gift-section').style.display = 'flex';
+            }, 3000);
+        }
+
+        function endHold(e) {
+            e.preventDefault();
+            if(!isHolding) return;
+            isHolding = false;
+            
+            clearTimeout(holdTimer);
+            document.getElementById('heart-hold').classList.remove('pulsing');
+            
+            const text = document.getElementById('hold-instruction');
+            text.innerText = "Yah dilepas... ulang dari awal ya sayang!";
+            text.style.color = "#ffb3c6";
+        }
+
+        // --- TRANSISI & BUKA KEJUTAN ---
+        function startTransition() {
+            document.getElementById('gift-section').style.display = 'none';
+            document.getElementById('hearts-bg').style.display = 'none';
+            const glitchScreen = document.getElementById('glitch-screen');
+            const glitchText = document.getElementById('glitch-text');
+            glitchScreen.style.display = 'flex';
+
+            setTimeout(() => glitchText.innerHTML = "MENGANALISIS KECANTIKAN...", 800);
+            setTimeout(() => glitchText.innerHTML = "WAJAH TERMANIS TERDETEKSI! 😍", 2000);
+            setTimeout(() => {
+                glitchText.style.color = "#fff";
+                glitchText.innerHTML = "MEMBUAT KEJUTAN... ❤️";
+            }, 3500);
+
+            setTimeout(openGift, 5000);
+        }
+
+        function openGift() {
+            const bgm = document.getElementById('bgm');
+            if(bgm.paused) { bgm.play().catch(e => console.log("Auto-play dicegah")); }
+            document.getElementById('music-player').style.display = 'flex';
+
+            document.getElementById('glitch-screen').style.display = 'none';
+            document.getElementById('surprise-section').style.display = 'block';
+            document.body.style.backgroundColor = '#fff0f3';
+
+            fireworks();
+            setTimeout(typeWriter, 1500); 
+        }
+
+        // --- MUSIC TOGGLE ---
+        function toggleMusic() {
+            const bgm = document.getElementById('bgm');
+            const musicPlayer = document.getElementById('music-player');
+            const musicText = document.getElementById('music-text');
+            
+            if (bgm.paused) {
+                bgm.play();
+                musicPlayer.classList.remove('paused');
+                musicText.innerText = 'Playing...';
+            } else {
+                bgm.pause();
+                musicPlayer.classList.add('paused');
+                musicText.innerText = 'Paused';
+            }
+        }
+
+        // --- EFEK NGETIK ---
+        const textToType = "Selamat ulang tahun yang ke-20 yah sayang! 🎉 Ciyeeee sudah kepala dua nih umurnya. Maaf banget yah sayang kalau selama ini aku suka nyebelin, bikin kamu ngambek, atau kurang peka sama kamu. Tapi dari lubuk hati aku yang paling dalem, aku bersyukur banget punya kamu.... Kamu itu hal terbaik yang pernah terjadi di hidupku. Semoga di umur yang baru ini kamu makin bahagia, makin cantik, dilancarkan rezekinya, dan semua yang kamu impikan bisa tercapai. Makasih udah selalu sabar dan bertahan sama aku. Aku janji bakal terus berusaha jadi laki-laki terbaik buat kamu. Kita lewatin semuanya bareng-bareng ya sayang... sampai nanti, sampai kita nikah, dan menua sama-sama. I love you more than everything! ❤️";
+        let i = 0;
+        function typeWriter() {
+            if (i < textToType.length) {
+                document.getElementById("typed-text").innerHTML += textToType.charAt(i);
+                i++;
+                setTimeout(typeWriter, 60); 
+            }
+        }
+
+        // --- ANIMASI KEMBANG API AWAL ---
+        function fireworks() {
+            var duration = 15 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) { return clearInterval(interval); }
+                var particleCount = 50 * (timeLeft / duration);
+                
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        // --- FITUR BARU: JANJI SELAMANYA ---
+        function sealThePromise() {
+            document.getElementById('promise-modal').style.display = 'flex';
+            
+            // Ledakan confetti spesial bentuk love (warna pink merah)
+            var count = 200;
+            var defaults = {
+                origin: { y: 0.7 },
+                zIndex: 10001,
+                colors: ['#ff4d6d', '#d90429', '#ffb3c6', '#ffffff']
+            };
+
+            function fire(particleRatio, opts) {
+                confetti(Object.assign({}, defaults, opts, {
+                    particleCount: Math.floor(count * particleRatio)
+                }));
+            }
+
+            fire(0.25, { spread: 26, startVelocity: 55 });
+            fire(0.2, { spread: 60 });
+            fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8 });
+            fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 });
+            fire(0.1, { spread: 120, startVelocity: 45 });
+        }
+
+        function closeModal() {
+            document.getElementById('promise-modal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
